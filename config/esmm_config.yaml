@@ -1,0 +1,71 @@
+# =====================================================
+# ESMM 模型全量配置
+# =====================================================
+
+# -------------------- 数据参数 --------------------
+data:
+  module: "rec"
+  train_path: "data/train.csv"
+  valid_path: "data/valid.csv"
+  test_path: "data/test.csv"
+  batch_size: 4096
+  num_workers: 8
+  # 特征列配置（需按实际数据调整）
+  dense_features: ["age", "income", "hour"]
+  sparse_features: ["user_id", "item_id", "cate_id"]
+  # 各稀疏特征的词汇表大小（需按实际数据调整）
+  sparse_vocab_sizes:
+    user_id: 100000
+    item_id: 50000
+    cate_id: 1000
+  # 标签列
+  click_col: "click"
+  conversion_col: "conversion"
+
+# -------------------- 模型参数 --------------------
+model:
+  name: "esmm"
+  # Embedding 维度（CTR 和 CVR 共享）
+  embed_dim: 16
+  # DNN 隐藏层配置
+  ctr_hidden_units: [256, 128, 64]
+  cvr_hidden_units: [256, 128, 64]
+  # 激活函数
+  activation: "relu"
+  # Dropout
+  dropout: 0.2
+  # 是否使用 BatchNorm
+  use_batch_norm: true
+
+# -------------------- 训练参数 --------------------
+training:
+  max_epochs: 10
+  accelerator: "auto" # "auto", "cpu", "gpu"
+  devices: "auto" # 1, [0,1], -1, "auto"
+  strategy: "auto" # "auto", "ddp", "ddp_spawn", "fsdp"
+  num_nodes: 1
+  precision: "32-true" # "32-true", "16-mixed", "bf16-mixed"
+  accumulate_grad_batches: 1
+  gradient_clip_val: 1.0
+  # 优化器
+  optimizer: "adam"
+  learning_rate: 1e-3
+  weight_decay: 1e-5
+  lr_scheduler:
+    name: "reduce_on_plateau"
+    patience: 2
+    factor: 0.5
+    monitor: "valid_ctcvr_loss"
+
+# -------------------- 日志与保存 --------------------
+logging:
+  log_dir: "logs"
+  tensorboard: true
+  ckpt_dir: "checkpoints"
+  save_top_k: 3
+  monitor: "valid_ctcvr_auc"
+  mode: "max"
+  early_stop_patience: 5
+
+# -------------------- 随机种子 --------------------
+seed: 42

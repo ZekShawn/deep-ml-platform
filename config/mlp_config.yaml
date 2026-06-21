@@ -1,0 +1,72 @@
+# =====================================================
+# MLP 模型全量配置 — 作为 CTR 预估基线
+# =====================================================
+# 相比 ESMM，MLP 少了一个 CVR Tower 和 CTCVR 损失
+# 它只做单任务 CTR 预估，用于性能对比
+
+# -------------------- 数据参数 --------------------
+data:
+  module: "rec"
+  train_path: "data/train.csv"
+  valid_path: "data/valid.csv"
+  test_path: "data/test.csv"
+  batch_size: 4096
+  num_workers: 8
+  dense_features: ["age", "income", "hour"]
+  sparse_features: ["user_id", "item_id", "cate_id"]
+  sparse_vocab_sizes:
+    user_id: 100000
+    item_id: 50000
+    cate_id: 1000
+  click_col: "click"
+  conversion_col: "conversion"
+
+# -------------------- 模型参数 --------------------
+model:
+  # ── 关键：指定使用 MLP 模型 ──
+  name: "mlp"
+
+  # MLP 自定义参数（加 mlp_ 前缀避免命名冲突）
+  mlp_hidden_units: [128, 64, 32]
+  mlp_activation: "relu"
+  mlp_dropout: 0.3
+
+  # Embedding 维度（复用 ESMM 的 embed_dim 字段）
+  embed_dim: 16
+
+  # ---------- 以下字段 MLP 不使用但可以保留，框架会自动忽略 ----------
+  ctr_hidden_units: [256, 128, 64]
+  cvr_hidden_units: [256, 128, 64]
+  use_batch_norm: true
+
+# -------------------- 训练参数 --------------------
+training:
+  max_epochs: 10
+  accelerator: "auto"
+  devices: "auto"
+  strategy: "auto"
+  num_nodes: 1
+  precision: "32-true"
+  accumulate_grad_batches: 1
+  gradient_clip_val: 1.0
+  optimizer: "adam"
+  learning_rate: 1e-3
+  weight_decay: 1e-5
+  lr_scheduler:
+    name: "reduce_on_plateau"
+    patience: 2
+    factor: 0.5
+    monitor: "valid_ctr_loss"
+
+# -------------------- 日志与保存 --------------------
+logging:
+  log_dir: "logs"
+  tensorboard: true
+  ckpt_dir: "checkpoints"
+  save_top_k: 3
+  monitor: "valid_ctr_loss"
+  mode: "min"
+  early_stop_patience: 5
+
+# -------------------- 随机种子 --------------------
+seed: 42

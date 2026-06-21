@@ -1,0 +1,27 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# IDE / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Runtime artifacts
+checkpoints/
+logs/
+data/
+
+# ML artifacts
+*.pt
+*.pth
+*.onnx
+*.keras
+*.h5
